@@ -1,0 +1,40 @@
+pipeline {
+    agent any
+    tools { maven 'apache-maven-3.9.6' }
+    stages {
+        stage('Run Suite') {
+            steps {
+                catchError(buildResult: 'SUCCESS', stageResult: 'FAILURE') {
+                    // This runs your specific XML file (testng.xml or testng1.xml)
+                    bat 'mvn test -DsuiteXmlFile=src/test/suite/testng.xml'
+                }
+            }
+        }
+        stage('Publish Local HTML Report') {
+            steps {
+                // This keeps your Extent Report visible inside this specific job
+                publishHTML([
+                    allowMissing: true,
+                    alwaysLinkToLastBuild: true,
+                    keepAll: true,
+                    reportDir: 'htmlreports/HTML_20Report',
+                    reportFiles: 'index.html',
+                    reportName: 'Extent Report'
+                ])
+            }
+        }
+    }
+    post {
+        always {
+            // 1. Archive the Extent HTML (as you were doing)
+            archiveArtifacts artifacts: 'htmlreports/HTML_20Report/**', allowEmptyArchive: true
+
+            // 2. NEW: Archive the raw TestNG XML so the Coordinator can merge it
+            // Note: Maven standard output is in the 'target' folder
+            archiveArtifacts artifacts: 'target/surefire-reports/testng-results.xml', allowEmptyArchive: true
+
+            // 3. Optional: Display results locally in this job too
+            testng results: 'target/surefire-reports/testng-results.xml'
+        }
+    }
+}

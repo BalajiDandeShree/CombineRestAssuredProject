@@ -1,0 +1,31 @@
+pipeline {
+    agent any
+    tools { maven 'apache-maven-3.9.6' }
+    stages {
+        stage('Run Suite 2') {
+            steps {
+                catchError(buildResult: 'SUCCESS', stageResult: 'FAILURE') {
+                    // Hardcoded to run testng1.xml
+                    bat 'mvn test -DsuiteXmlFile=src/test/suite/testng1.xml'
+                }
+            }
+        }
+        stage('Publish Report') {
+            steps {
+                publishHTML([
+                    allowMissing: true,
+                    alwaysLinkToLastBuild: true,
+                    keepAll: true,
+                    reportDir: 'htmlreports/HTML_20Report',
+                    reportFiles: 'index.html',
+                    reportName: 'Extent Report - Suite 2'
+                ])
+            }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts artifacts: 'htmlreports/HTML_20Report/**', allowEmptyArchive: false
+        }
+    }
+}
